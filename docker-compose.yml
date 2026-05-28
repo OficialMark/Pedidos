@@ -1,0 +1,29 @@
+services:
+  sqlite-init:
+    build:
+      context: .
+      dockerfile: docker/sqlite-init/Dockerfile
+    volumes:
+      - pedidos-data:/data
+      - ./docker/sql:/scripts:ro
+    restart: "no"
+
+  pedidos.api:
+    image: pedidos.api
+    build:
+      context: .
+      dockerfile: src/Pedidos.Api/Dockerfile
+    depends_on:
+      sqlite-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Data Source=/data/pedidos.db
+    ports:
+      - "8080:8080"
+    volumes:
+      - pedidos-data:/data
+
+volumes:
+  pedidos-data:

@@ -1,0 +1,4 @@
+services:
+  pedidos.api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
