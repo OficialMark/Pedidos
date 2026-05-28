@@ -27,6 +27,13 @@ public sealed class PedidoRepository : IPedidoRepository
             .FirstOrDefaultAsync(pedido => pedido.Id == pedidoId, cancellationToken);
     }
 
+    public async Task<Pedido?> GetByItemIdAsync(Guid itemId, CancellationToken cancellationToken)
+    {
+        return await _context.Pedidos
+            .Include(pedido => pedido.Itens)
+            .FirstOrDefaultAsync(pedido => pedido.Itens.Any(item => item.Id == itemId), cancellationToken);
+    }
+
     public async Task<IReadOnlyCollection<Pedido>> ListAsync(PedidoStatus? status, int page, int pageSize, CancellationToken cancellationToken)
     {
         var query = _context.Pedidos

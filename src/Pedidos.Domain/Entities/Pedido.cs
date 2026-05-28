@@ -50,12 +50,47 @@ public class Pedido
 
     public void MarcarComoPago()
     {
+        if (Status == PedidoStatus.Pago)
+        {
+            throw new DomainException("Pedido ja esta pago.");
+        }
+
         if (Status == PedidoStatus.Cancelado)
         {
             throw new DomainException("Pedido cancelado nao pode ser pago.");
         }
 
         Status = PedidoStatus.Pago;
+    }
+
+    public void AdicionarItem(string produtoNome, int quantidade, decimal precoUnitario)
+    {
+        var item = new ItemPedido(produtoNome, quantidade, precoUnitario);
+        item.DefinirPedidoId(Id);
+        _itens.Add(item);
+
+        RecalcularValorTotal();
+    }
+
+    public void AtualizarItem(Guid itemId, string produtoNome, int quantidade, decimal precoUnitario)
+    {
+        var item = ObterItem(itemId);
+        item.Atualizar(produtoNome, quantidade, precoUnitario);
+
+        RecalcularValorTotal();
+    }
+
+    public void RemoverItem(Guid itemId)
+    {
+        if (_itens.Count == 1)
+        {
+            throw new DomainException("Pedido deve possuir ao menos um item.");
+        }
+
+        var item = ObterItem(itemId);
+        _itens.Remove(item);
+
+        RecalcularValorTotal();
     }
 
     public void RecalcularValorTotal()
@@ -99,5 +134,16 @@ public class Pedido
         }
 
         RecalcularValorTotal();
+    }
+
+    private ItemPedido ObterItem(Guid itemId)
+    {
+        if (itemId == Guid.Empty)
+        {
+            throw new DomainException("ItemId invalido.");
+        }
+
+        return _itens.FirstOrDefault(item => item.Id == itemId)
+            ?? throw new DomainException($"Item {itemId} nao encontrado no pedido.");
     }
 }

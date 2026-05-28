@@ -26,7 +26,7 @@ namespace Pedidos.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("PedidoId")
+                    b.Property<Guid>("PedidoId")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("PrecoUnitario")
@@ -86,6 +86,7 @@ namespace Pedidos.Infrastructure.Persistence.Migrations
                     b.HasOne("Pedidos.Domain.Entities.Pedido", null)
                         .WithMany("Itens")
                         .HasForeignKey("PedidoId")
+                        .IsRequired()
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 

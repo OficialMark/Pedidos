@@ -4,23 +4,21 @@ using Microsoft.Extensions.Logging;
 using Pedidos.Application.Common.Exceptions;
 using Pedidos.Application.DTOs.Responses;
 using Pedidos.Application.Interfaces;
+using Pedidos.Domain.Exceptions;
 
 namespace Pedidos.Application.UseCases.UpdateItemPedido;
 
 public sealed class UpdateItemPedidoCommandHandler : IRequestHandler<UpdateItemPedidoCommand, ItemPedidoResponseDto>
 {
-    private readonly IItemPedidoRepository _itemPedidoRepository;
     private readonly IPedidoRepository _pedidoRepository;
     private readonly IMapper _mapper;
     private readonly ILogger<UpdateItemPedidoCommandHandler> _logger;
 
     public UpdateItemPedidoCommandHandler(
-        IItemPedidoRepository itemPedidoRepository,
         IPedidoRepository pedidoRepository,
         IMapper mapper,
         ILogger<UpdateItemPedidoCommandHandler> logger)
     {
-        _itemPedidoRepository = itemPedidoRepository;
         _pedidoRepository = pedidoRepository;
         _mapper = mapper;
         _logger = logger;
@@ -28,32 +26,28 @@ public sealed class UpdateItemPedidoCommandHandler : IRequestHandler<UpdateItemP
 
     public async Task<ItemPedidoResponseDto> Handle(UpdateItemPedidoCommand request, CancellationToken cancellationToken)
     {
-        var item = await _itemPedidoRepository.GetByIdAsync(request.ItemId, cancellationToken);
-        if (item is null)
+        var pedido = await _pedidoRepository.GetByItemIdAsync(request.ItemId, cancellationToken);
+        if (pedido is null)
         {
             throw new NotFoundException($"Item {request.ItemId} nao encontrado.");
         }
 
-        item.Atualizar(request.ProdutoNome, request.Quantidade, request.PrecoUnitario);
-        _itemPedidoRepository.Update(item);
-
-        if (item.PedidoId.HasValue)
+        try
         {
-            var pedido = await _pedidoRepository.GetByIdAsync(item.PedidoId.Value, cancellationToken);
-            if (pedido is not null)
-            {
-                pedido.RecalcularValorTotal();
-                _pedidoRepository.Update(pedido);
-                _logger.LogInformation("Item {ItemId} atualizado e pedido {PedidoId} recalculado.", item.Id, pedido.Id);
-            }
+            pedido.AtualizarItem(request.ItemId, request.ProdutoNome, request.Quantidade, request.PrecoUnitario);
         }
-        else
+        catch (DomainException ex)
         {
-            _logger.LogInformation("Item {ItemId} atualizado sem pedido associado.", item.Id);
+            _logger.LogWarning(ex, "Falha ao atualizar item {ItemId}.", request.ItemId);
+            throw;
         }
 
-        await _itemPedidoRepository.SaveChangesAsync(cancellationToken);
+        _pedidoRepository.Update(pedido);
+        await _pedidoRepository.SaveChangesAsync(cancellationToken);
 
-        return _mapper.Map<ItemPedidoResponseDto>(item);
+        var itemAtualizado = pedido.Itens.First(item => item.Id == request.ItemId);
+        _logger.LogInformation("Item {ItemId} atualizado e pedido {PedidoId} recalculado.", request.ItemId, pedido.Id);
+
+        return _mapper.Map<ItemPedidoResponseDto>(itemAtualizado);
     }
 }

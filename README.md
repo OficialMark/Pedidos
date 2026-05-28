@@ -1,14 +1,15 @@
 # Pedidos API (.NET 8)
 
 ## Objetivo
-API REST em ASP.NET Core 8 para gerenciamento de pedidos e itens, com foco em clareza, organizacao e separacao de responsabilidades.
+API REST em ASP.NET Core 8 para gerenciamento de pedidos.
+
+`ItemPedido` nao e recurso independente: ele existe somente dentro de `Pedido`.
 
 ## Arquitetura
-Estrutura inspirada em Clean Architecture:
 
 ```text
 src/
-  Pedidos.Api/              # Controllers, middlewares, configuracao HTTP
+  Pedidos.Api/              # Controllers, middlewares e configuracao HTTP
   Pedidos.Application/      # Use cases (MediatR), DTOs, interfaces, mappings, validators
   Pedidos.Domain/           # Entidades, enums e regras de negocio
   Pedidos.Infrastructure/   # EF Core, DbContext, configuracoes e repositorios
@@ -34,41 +35,45 @@ tests/
 - Item com quantidade <= 0 nao e permitido.
 - Item com preco unitario <= 0 nao e permitido.
 - Pedido pago nao pode ser cancelado.
-- Pedido ja cancelado retorna erro de negocio (`400 BadRequest`).
-- Item so pode ser removido se nao estiver associado a pedido.
-- Atualizacao de item associado recalcula o valor total do pedido relacionado.
+- Pedido cancelado nao pode ser pago.
+- Pedido ja cancelado retorna `400 BadRequest`.
+- ItemPedido sempre pertence a um Pedido (sem itens orfaos).
+- Atualizacao e remocao de item recalculam o valor total do pedido.
 
 ## Endpoints de pedidos
 Base: `/pedidos`
 
 - `POST /pedidos`
+  - Cria pedido com itens.
 - `GET /pedidos/{id}`
+  - Busca pedido por id.
 - `GET /pedidos?status=Pago&page=1&pageSize=10`
+  - Lista paginada com filtro opcional por status.
 - `PUT /pedidos/{id}/cancelar`
+  - Cancela pedido (nao permite se pago; retorna 400 se ja cancelado).
+- `PUT /pedidos/{id}/pagar`
+  - Marca pedido como pago.
 
 ## Endpoints de itens
 Base: `/itens`
 
 - `GET /itens`
-  - Retorna todos os itens cadastrados.
-- `POST /itens`
-  - Cria item sem associacao com pedido.
+  - Retorna todos os itens (sempre associados a um pedido).
 - `GET /itens/{id}`
   - Busca item por id.
 - `PUT /itens/{id}`
-  - Atualiza dados do item.
-  - Se o item estiver associado a um pedido, o valor total do pedido e recalculado.
+  - Atualiza item e recalcula o pedido dono.
 - `DELETE /itens/{id}`
-  - Remove item apenas quando `PedidoId` for nulo.
-  - Se existir associacao com pedido, retorna `400 BadRequest`.
+  - Remove item do pedido e recalcula valor total.
+  - Se a operacao violar regra de negocio (por exemplo, deixar pedido sem itens), retorna 400.
 
-Body para `POST /itens` e `PUT /itens/{id}`:
+Body para `PUT /itens/{id}`:
 
 ```json
 {
-  "produtoNome": "Produto A",
+  "produtoNome": "Produto Atualizado",
   "quantidade": 2,
-  "precoUnitario": 10.5
+  "precoUnitario": 15.0
 }
 ```
 
@@ -77,7 +82,7 @@ Body para `POST /itens` e `PUT /itens/{id}`:
 - Migrations: `src/Pedidos.Infrastructure/Persistence/Migrations`
 
 ## Docker Compose + Visual Studio
-Foi adicionada estrutura para suporte ao Docker Compose no Visual Studio:
+Arquivos adicionados:
 
 - `docker-compose.dcproj`
 - `docker-compose.yml`
@@ -86,9 +91,11 @@ Foi adicionada estrutura para suporte ao Docker Compose no Visual Studio:
 - `docker/sql/001_initial.sql`
 - `docker/sqlite-init/Dockerfile`
 
-No `compose up`:
-1. O servico `sqlite-init` executa `docker/sql/001_initial.sql` e cria o schema SQLite em volume compartilhado.
-2. A API sobe em seguida com a connection string apontando para `/data/pedidos.db`.
+No `docker-compose up --build`:
+1. O servico `sqlite-init` executa `docker/sql/001_initial.sql` e cria o banco SQLite no volume compartilhado.
+2. A API sobe em seguida usando o banco inicializado.
+
+O seed inicial inclui 2 pedidos e 5 itens, todos associados a pedidos (sendo 1 pedido com 3 itens).
 
 ## Comandos locais
 Na raiz:
@@ -106,4 +113,5 @@ dotnet run --project src/Pedidos.Api
 ```bash
 docker-compose up --build
 docker-compose ps
+docker-compose down
 ```

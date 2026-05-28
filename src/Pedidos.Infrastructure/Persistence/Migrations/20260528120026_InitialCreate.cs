@@ -31,7 +31,7 @@ namespace Pedidos.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    PedidoId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    PedidoId = table.Column<Guid>(type: "TEXT", nullable: false),
                     ProdutoNome = table.Column<string>(type: "TEXT", maxLength: 120, nullable: false),
                     Quantidade = table.Column<int>(type: "INTEGER", nullable: false),
                     PrecoUnitario = table.Column<decimal>(type: "TEXT", precision: 18, scale: 2, nullable: false)

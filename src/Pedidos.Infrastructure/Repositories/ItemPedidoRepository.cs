@@ -14,14 +14,11 @@ public sealed class ItemPedidoRepository : IItemPedidoRepository
         _context = context;
     }
 
-    public async Task AddAsync(ItemPedido itemPedido, CancellationToken cancellationToken)
-    {
-        await _context.ItensPedido.AddAsync(itemPedido, cancellationToken);
-    }
-
     public async Task<ItemPedido?> GetByIdAsync(Guid itemId, CancellationToken cancellationToken)
     {
-        return await _context.ItensPedido.FirstOrDefaultAsync(item => item.Id == itemId, cancellationToken);
+        return await _context.ItensPedido
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == itemId, cancellationToken);
     }
 
     public async Task<IReadOnlyCollection<ItemPedido>> ListAllAsync(CancellationToken cancellationToken)
@@ -33,18 +30,4 @@ public sealed class ItemPedidoRepository : IItemPedidoRepository
             .ToListAsync(cancellationToken);
     }
 
-    public void Update(ItemPedido itemPedido)
-    {
-        _context.ItensPedido.Update(itemPedido);
-    }
-
-    public void Remove(ItemPedido itemPedido)
-    {
-        _context.ItensPedido.Remove(itemPedido);
-    }
-
-    public async Task SaveChangesAsync(CancellationToken cancellationToken)
-    {
-        await _context.SaveChangesAsync(cancellationToken);
-    }
 }

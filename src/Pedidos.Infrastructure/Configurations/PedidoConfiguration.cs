@@ -31,7 +31,7 @@ public sealed class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
         builder.HasMany(pedido => pedido.Itens)
             .WithOne()
             .HasForeignKey(item => item.PedidoId)
-            .IsRequired(false)
+            .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(pedido => pedido.Itens)

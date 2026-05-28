@@ -13,7 +13,7 @@ public sealed class ItemPedidoConfiguration : IEntityTypeConfiguration<ItemPedid
         builder.HasKey(item => item.Id);
 
         builder.Property(item => item.PedidoId)
-            .IsRequired(false);
+            .IsRequired();
 
         builder.Property(item => item.ProdutoNome)
             .IsRequired()

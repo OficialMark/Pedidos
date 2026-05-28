@@ -2,7 +2,6 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Pedidos.Application.DTOs.Requests;
 using Pedidos.Application.DTOs.Responses;
-using Pedidos.Application.UseCases.CreateItemPedido;
 using Pedidos.Application.UseCases.DeleteItemPedido;
 using Pedidos.Application.UseCases.GetItemPedidoById;
 using Pedidos.Application.UseCases.ListItens;
@@ -27,18 +26,6 @@ public sealed class ItensController : ControllerBase
     {
         var response = await _mediator.Send(new ListItensQuery(), cancellationToken);
         return Ok(response);
-    }
-
-    [HttpPost]
-    [ProducesResponseType(typeof(ItemPedidoResponseDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<ItemPedidoResponseDto>> Create(
-        [FromBody] CreateItemPedidoRequest request,
-        CancellationToken cancellationToken)
-    {
-        var command = new CreateItemPedidoCommand(request.ProdutoNome, request.Quantidade, request.PrecoUnitario);
-        var response = await _mediator.Send(command, cancellationToken);
-        return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
     }
 
     [HttpGet("{id:guid}")]

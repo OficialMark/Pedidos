@@ -15,7 +15,7 @@ CREATE TABLE "Pedidos" (
 
 CREATE TABLE "ItensPedido" (
     "Id" TEXT NOT NULL CONSTRAINT "PK_ItensPedido" PRIMARY KEY,
-    "PedidoId" TEXT NULL,
+    "PedidoId" TEXT NOT NULL,
     "ProdutoNome" TEXT NOT NULL,
     "Quantidade" INTEGER NOT NULL,
     "PrecoUnitario" TEXT NOT NULL,
@@ -32,6 +32,9 @@ VALUES ('20260528120026_InitialCreate', '8.0.8');
 INSERT INTO "Pedidos" ("Id", "ClienteNome", "DataCriacao", "Status", "ValorTotal")
 VALUES ('11111111-1111-1111-1111-111111111111', 'Cliente Base', '2026-05-28T12:00:00Z', 'Novo', 60.00);
 
+INSERT INTO "Pedidos" ("Id", "ClienteNome", "DataCriacao", "Status", "ValorTotal")
+VALUES ('22222222-2222-2222-2222-222222222222', 'Cliente Base 2', '2026-05-28T12:10:00Z', 'Pago', 59.90);
+
 INSERT INTO "ItensPedido" ("Id", "PedidoId", "ProdutoNome", "Quantidade", "PrecoUnitario")
 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', '11111111-1111-1111-1111-111111111111', 'Produto A', 2, 10.00);
 
@@ -42,10 +45,10 @@ INSERT INTO "ItensPedido" ("Id", "PedidoId", "ProdutoNome", "Quantidade", "Preco
 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3', '11111111-1111-1111-1111-111111111111', 'Produto C', 3, 5.00);
 
 INSERT INTO "ItensPedido" ("Id", "PedidoId", "ProdutoNome", "Quantidade", "PrecoUnitario")
-VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1', NULL, 'Produto Livre 1', 4, 12.50);
+VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1', '22222222-2222-2222-2222-222222222222', 'Produto D', 4, 12.50);
 
 INSERT INTO "ItensPedido" ("Id", "PedidoId", "ProdutoNome", "Quantidade", "PrecoUnitario")
-VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2', NULL, 'Produto Livre 2', 1, 9.90);
+VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2', '22222222-2222-2222-2222-222222222222', 'Produto E', 1, 9.90);
 
 COMMIT;
 

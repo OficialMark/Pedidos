@@ -7,6 +7,7 @@ using Pedidos.Application.UseCases.CancelPedido;
 using Pedidos.Application.UseCases.CreatePedido;
 using Pedidos.Application.UseCases.GetPedidoById;
 using Pedidos.Application.UseCases.ListPedidos;
+using Pedidos.Application.UseCases.PagarPedido;
 using Pedidos.Domain.Enums;
 
 namespace Pedidos.Api.Controllers;
@@ -76,6 +77,16 @@ public sealed class PedidosController : ControllerBase
     public async Task<ActionResult<PedidoResponseDto>> Cancel(Guid id, CancellationToken cancellationToken)
     {
         var response = await _mediator.Send(new CancelPedidoCommand(id), cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpPost("{id:guid}/pagar")]
+    [ProducesResponseType(typeof(PedidoResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PedidoResponseDto>> Pay(Guid id, CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(new PagarPedidoCommand(id), cancellationToken);
         return Ok(response);
     }
 }

@@ -65,6 +65,11 @@ public sealed class ListPedidosQueryHandlerTests
             return Task.FromResult(_pedidos.FirstOrDefault(pedido => pedido.Id == pedidoId));
         }
 
+        public Task<Pedido?> GetByItemIdAsync(Guid itemId, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(_pedidos.FirstOrDefault(pedido => pedido.Itens.Any(item => item.Id == itemId)));
+        }
+
         public Task<IReadOnlyCollection<Pedido>> ListAsync(PedidoStatus? status, int page, int pageSize, CancellationToken cancellationToken)
         {
             var query = _pedidos.AsQueryable();

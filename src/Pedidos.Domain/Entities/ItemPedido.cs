@@ -7,7 +7,7 @@ public class ItemPedido
     private const int ProdutoNomeMaxLength = 120;
 
     public Guid Id { get; private set; }
-    public Guid? PedidoId { get; private set; }
+    public Guid PedidoId { get; private set; }
     public string ProdutoNome { get; private set; } = string.Empty;
     public int Quantidade { get; private set; }
     public decimal PrecoUnitario { get; private set; }
@@ -37,11 +37,6 @@ public class ItemPedido
         }
 
         PedidoId = pedidoId;
-    }
-
-    public void RemoverAssociacaoPedido()
-    {
-        PedidoId = null;
     }
 
     private void DefinirDados(string produtoNome, int quantidade, decimal precoUnitario)

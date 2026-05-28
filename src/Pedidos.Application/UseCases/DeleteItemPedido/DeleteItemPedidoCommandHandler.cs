@@ -8,34 +8,38 @@ namespace Pedidos.Application.UseCases.DeleteItemPedido;
 
 public sealed class DeleteItemPedidoCommandHandler : IRequestHandler<DeleteItemPedidoCommand>
 {
-    private readonly IItemPedidoRepository _itemPedidoRepository;
+    private readonly IPedidoRepository _pedidoRepository;
     private readonly ILogger<DeleteItemPedidoCommandHandler> _logger;
 
     public DeleteItemPedidoCommandHandler(
-        IItemPedidoRepository itemPedidoRepository,
+        IPedidoRepository pedidoRepository,
         ILogger<DeleteItemPedidoCommandHandler> logger)
     {
-        _itemPedidoRepository = itemPedidoRepository;
+        _pedidoRepository = pedidoRepository;
         _logger = logger;
     }
 
     public async Task Handle(DeleteItemPedidoCommand request, CancellationToken cancellationToken)
     {
-        var item = await _itemPedidoRepository.GetByIdAsync(request.ItemId, cancellationToken);
-        if (item is null)
+        var pedido = await _pedidoRepository.GetByItemIdAsync(request.ItemId, cancellationToken);
+        if (pedido is null)
         {
             throw new NotFoundException($"Item {request.ItemId} nao encontrado.");
         }
 
-        if (item.PedidoId.HasValue)
+        try
         {
-            _logger.LogWarning("Tentativa de exclusao invalida do item {ItemId} associado ao pedido {PedidoId}.", item.Id, item.PedidoId.Value);
-            throw new DomainException("Item associado a pedido nao pode ser removido.");
+            pedido.RemoverItem(request.ItemId);
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Falha ao remover item {ItemId}.", request.ItemId);
+            throw;
         }
 
-        _itemPedidoRepository.Remove(item);
-        await _itemPedidoRepository.SaveChangesAsync(cancellationToken);
+        _pedidoRepository.Update(pedido);
+        await _pedidoRepository.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Item {ItemId} removido.", item.Id);
+        _logger.LogInformation("Item {ItemId} removido do pedido {PedidoId} e valor recalculado.", request.ItemId, pedido.Id);
     }
 }

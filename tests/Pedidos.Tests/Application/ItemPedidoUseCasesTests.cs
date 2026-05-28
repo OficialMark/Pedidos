@@ -4,6 +4,7 @@ using Pedidos.Application.Interfaces;
 using Pedidos.Application.Mappings;
 using Pedidos.Application.UseCases.DeleteItemPedido;
 using Pedidos.Application.UseCases.ListItens;
+using Pedidos.Application.UseCases.PagarPedido;
 using Pedidos.Application.UseCases.UpdateItemPedido;
 using Pedidos.Domain.Entities;
 using Pedidos.Domain.Exceptions;
@@ -20,12 +21,10 @@ public sealed class ItemPedidoUseCasesTests
         var pedido = Pedido.Criar("Cliente A", [new ItemPedido("Produto", 1, 10m)]);
         var item = pedido.Itens.Single();
 
-        var itemRepo = new FakeItemPedidoRepository([item]);
         var pedidoRepo = new FakePedidoRepository([pedido]);
         var mapper = BuildMapper();
 
         var handler = new UpdateItemPedidoCommandHandler(
-            itemRepo,
             pedidoRepo,
             mapper,
             NullLogger<UpdateItemPedidoCommandHandler>.Instance);
@@ -40,27 +39,61 @@ public sealed class ItemPedidoUseCasesTests
     }
 
     [Test]
-    public void DeleteItemPedido_AssociadoAPedido_DeveLancarErroDeDominio()
+    public async Task DeleteItemPedido_DeveRemoverDoPedidoERecalcularValorTotal()
     {
-        var pedido = Pedido.Criar("Cliente A", [new ItemPedido("Produto", 1, 10m)]);
-        var item = pedido.Itens.Single();
+        var pedido = Pedido.Criar(
+            "Cliente A",
+            [new ItemPedido("Produto A", 1, 10m), new ItemPedido("Produto B", 2, 5m)]);
+
+        var itemParaRemover = pedido.Itens.Last();
 
         var handler = new DeleteItemPedidoCommandHandler(
-            new FakeItemPedidoRepository([item]),
+            new FakePedidoRepository([pedido]),
+            NullLogger<DeleteItemPedidoCommandHandler>.Instance);
+
+        await handler.Handle(new DeleteItemPedidoCommand(itemParaRemover.Id), CancellationToken.None);
+
+        Assert.That(pedido.Itens.Count, Is.EqualTo(1));
+        Assert.That(pedido.ValorTotal, Is.EqualTo(10m));
+    }
+
+    [Test]
+    public void DeleteItemPedido_UltimoItem_DeveLancarErroDeDominio()
+    {
+        var pedido = Pedido.Criar("Cliente A", [new ItemPedido("Produto A", 1, 10m)]);
+
+        var handler = new DeleteItemPedidoCommandHandler(
+            new FakePedidoRepository([pedido]),
             NullLogger<DeleteItemPedidoCommandHandler>.Instance);
 
         Assert.ThrowsAsync<DomainException>(async () =>
-            await handler.Handle(new DeleteItemPedidoCommand(item.Id), CancellationToken.None));
+            await handler.Handle(new DeleteItemPedidoCommand(pedido.Itens.Single().Id), CancellationToken.None));
+    }
+
+    [Test]
+    public async Task PagarPedido_DeveAlterarStatusParaPago()
+    {
+        var pedido = Pedido.Criar("Cliente A", [new ItemPedido("Produto A", 1, 10m)]);
+
+        var handler = new PagarPedidoCommandHandler(
+            new FakePedidoRepository([pedido]),
+            BuildMapper(),
+            NullLogger<PagarPedidoCommandHandler>.Instance);
+
+        var response = await handler.Handle(new PagarPedidoCommand(pedido.Id), CancellationToken.None);
+
+        Assert.That(response.Status, Is.EqualTo(PedidoStatus.Pago));
     }
 
     [Test]
     public async Task ListItens_DeveRetornarTodosOsItens()
     {
-        var item1 = new ItemPedido("Item A", 1, 10m);
-        var item2 = new ItemPedido("Item B", 2, 5m);
+        var pedidoA = Pedido.Criar("Cliente A", [new ItemPedido("Item A", 1, 10m)]);
+        var pedidoB = Pedido.Criar("Cliente B", [new ItemPedido("Item B", 2, 5m)]);
+        var itens = pedidoA.Itens.Concat(pedidoB.Itens).ToList();
 
         var handler = new ListItensQueryHandler(
-            new FakeItemPedidoRepository([item1, item2]),
+            new FakeItemPedidoRepository(itens),
             BuildMapper(),
             NullLogger<ListItensQueryHandler>.Instance);
 
@@ -87,12 +120,6 @@ public sealed class ItemPedidoUseCasesTests
             _itens = itens.ToList();
         }
 
-        public Task AddAsync(ItemPedido itemPedido, CancellationToken cancellationToken)
-        {
-            _itens.Add(itemPedido);
-            return Task.CompletedTask;
-        }
-
         public Task<ItemPedido?> GetByIdAsync(Guid itemId, CancellationToken cancellationToken)
         {
             return Task.FromResult(_itens.FirstOrDefault(item => item.Id == itemId));
@@ -101,20 +128,6 @@ public sealed class ItemPedidoUseCasesTests
         public Task<IReadOnlyCollection<ItemPedido>> ListAllAsync(CancellationToken cancellationToken)
         {
             return Task.FromResult<IReadOnlyCollection<ItemPedido>>(_itens);
-        }
-
-        public void Update(ItemPedido itemPedido)
-        {
-        }
-
-        public void Remove(ItemPedido itemPedido)
-        {
-            _itens.Remove(itemPedido);
-        }
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken)
-        {
-            return Task.CompletedTask;
         }
     }
 
@@ -136,6 +149,11 @@ public sealed class ItemPedidoUseCasesTests
         public Task<Pedido?> GetByIdAsync(Guid pedidoId, CancellationToken cancellationToken)
         {
             return Task.FromResult(_pedidos.FirstOrDefault(pedido => pedido.Id == pedidoId));
+        }
+
+        public Task<Pedido?> GetByItemIdAsync(Guid itemId, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(_pedidos.FirstOrDefault(pedido => pedido.Itens.Any(item => item.Id == itemId)));
         }
 
         public Task<IReadOnlyCollection<Pedido>> ListAsync(PedidoStatus? status, int page, int pageSize, CancellationToken cancellationToken)
