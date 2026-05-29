@@ -3,8 +3,6 @@
 ## Objetivo
 API REST em ASP.NET Core 8 para gerenciamento de pedidos.
 
-`ItemPedido` nao e recurso independente: ele existe somente dentro de `Pedido`.
-
 ## Arquitetura
 
 ```text
